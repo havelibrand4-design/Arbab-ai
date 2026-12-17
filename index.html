@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arbab AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial}
+.app{max-width:700px;margin:auto;height:100dvh;display:flex;flex-direction:column}
+header{padding:18px;background:#172438;display:flex;align-items:center;gap:12px}
+.logo{font-size:32px}
+header h2{margin:0;color:#32d6ae}
+header small{color:#aaa}
+#chat{flex:1;overflow-y:auto;padding:15px}
+.msg{padding:13px;margin:10px 0;border-radius:14px;
+max-width:85%;white-space:pre-wrap;line-height:1.5}
+.bot{background:#25364b}
+.user{background:#087d68;margin-left:auto}
+.panel{padding:12px;background:#172438}
+select,input{padding:13px;border-radius:20px;border:0}
+select{background:#25364b;color:white}
+.controls{display:flex;gap:7px;margin-top:10px}
+input{flex:1;min-width:0;background:#25364b;color:white}
+button{border:0;border-radius:20px;padding:12px;background:#10a886;color:white;font-size:15px;cursor:pointer}
+.call{width:100%;margin-top:10px}
+.status{text-align:center;color:#aaa;font-size:12px;margin:8px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div class="logo">🤖</div>
+<div>
+<h2>ARBAB AI</h2>
+<small>Your Personal AI Assistant</small>
+</div>
+</header>
+
+<div id="chat">
+<div class="msg bot">
+Assalam-o-Alaikum! ❤️
+Main Arbab AI hoon.
+Aap Urdu, English ya Roman Urdu mein baat kar sakte hain.
+</div>
+</div>
+
+<div class="panel">
+<div>Choose AI Voice:</div>
+<select id="gender" onchange="loadVoices()">
+<option value="female">👩 Female Voice</option>
+<option value="male">👨 Male Voice</option>
+</select>
+
+<div class="controls">
+<button onclick="listen()">🎤</button>
+<input id="message" placeholder="Message likhein..."
+onkeydown="if(event.key==='Enter')send()">
+<button onclick="send()">➤</button>
+</div>
+
+<button class="call" onclick="liveCall()">📞 Live Voice Mode</button>
+<div class="status" id="status">Arbab AI Ready</div>
+<div class="status">Owner Contact: 03094487310</div>
+</div>
+</div>
+
+<script>
+// Apne secure backend ka URL yahan dalein
+const API_URL = "";
+
+let voices = [];
+
+function loadVoices(){
+voices = speechSynthesis.getVoices();
+}
+
+loadVoices();
+speechSynthesis.onvoiceschanged = loadVoices;
+
+function speak(text){
+speechSynthesis.cancel();
+
+let selected = document.getElementById("gender").value;
+let voice = voices.find(v =>
+ selected === "female"
+ ? /female|zira|samantha|susan|hazel/i.test(v.name)
+ : /male|david|mark|daniel|alex/i.test(v.name)
+);
+
+if(!voice){
+voice = voices.find(v =>
+/ur|en/i.test(v.lang)
+);
+}
+
+let speech = new SpeechSynthesisUtterance(text);
+if(voice) speech.voice = voice;
+speech.lang = voice ? voice.lang : "en-US";
+speech.rate = 0.95;
+speechSynthesis.speak(speech);
+}
+
+function add(text,type){
+let div = document.createElement("div");
+div.className = "msg "+type;
+div.textContent = text;
+document.getElementById("chat").appendChild(div);
+document.getElementById("chat").scrollTop =
+document.getElementById("chat").scrollHeight;
+return div;
+}
+
+async function send(){
+let input = document.getElementById("message");
+let text = input.value.trim();
+if(!text)return;
+
+input.value="";
+add(text,"user");
+let loading=add("Arbab AI soch raha hai...","bot");
+
+document.getElementById("status").textContent="Thinking...";
+
+try{
+if(!API_URL) throw new Error("API_NOT_CONFIGURED");
+
+let response=await fetch(API_URL,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:text})
+});
+
+if(!response.ok)throw new Error("API error");
+let data=await response.json();
+let answer=data.reply;
+
+loading.textContent=answer;
+speak(answer);
+
+}catch(e){
+loading.textContent=
+"Arbab AI ka intelligent brain connect nahi hai. API_URL mein apne secure backend ka URL add karein.";
+}
+
+document.getElementById("status").textContent="Ready";
+}
+
+function listen(){
+let SpeechRecognition =
+window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if(!SpeechRecognition){
+alert("Please Chrome browser use karein.");
+return;
+}
+
+let rec=new SpeechRecognition();
+rec.lang="ur-PK";
+rec.onstart=()=>document.getElementById("status").textContent="Listening...";
+rec.onresult=e=>{
+document.getElementById("message").value=
+e.results[0][0].transcript;
+send();
+};
+rec.onerror=()=>document.getElementById("status").textContent="Mic error";
+rec.start();
+}
+
+function liveCall(){
+alert("Live AI calling ke liye secure Realtime API backend connect karna zaroori hai.");
+}
+</script>
+</body>
+</html>
+  
